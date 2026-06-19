@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Control de Plaga - Tomicus en Pinos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f4f0;
+            color: #2c3e2d;
+            font-size: 16px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2d6a2d, #4a9e4a);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.85;
+            margin-top: 4px;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .screen {
+            display: none;
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            border-left: 5px solid #4a9e4a;
+        }
+
+        .card h2 {
+            font-size: 18px;
+            color: #2d6a2d;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e2d;
+            font-size: 15px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #d0e8d0;
+            border-radius: 10px;
+            font-size: 16px;
+            color: #2c3e2d;
+            background: #f8fdf8;
+            transition: border-color 0.3s;
+            -webkit-appearance: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4a9e4a;
+            background: white;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: #7a9a7a;
+            margin-top: 5px;
+        }
+
+        .estado-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .estado-btn {
+            padding: 16px 8px;
+            border: 3px solid #d0e8d0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .estado-btn:active { transform: scale(0.97); }
+        .estado-btn .icon { font-size: 28px; }
+
+        .estado-btn.selected {
+            border-color: #2d6a2d;
+            background: #e8f5e8;
+            box-shadow: 0 0 0 3px rgba(45,106,45,0.2);
+        }
+
+        .estado-btn[data-value="sano"] { border-color: #4CAF50; }
+        .estado-btn[data-value="sano"].selected { background: #e8f5e9; }
+        .estado-btn[data-value="debilitado"] { border-color: #FFC107; }
+        .estado-btn[data-value="debilitado"].selected { background: #fff8e1; }
+        .estado-btn[data-value="afectado"] { border-color: #FF9800; }
+        .estado-btn[data-value="afectado"].selected { background: #fff3e0; }
+        .estado-btn[data-value="muerto"] { border-color: #f44336; }
+        .estado-btn[data-value="muerto"].selected { background: #ffebee; }
+        .estado-btn[data-value="derribado"] { border-color: #607D8B; }
+        .estado-btn[data-value="derribado"].selected { background: #eceff1; }
+
+        .nivel-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .nivel-btn {
+            padding: 16px 20px;
+            border: 3px solid #d0e8d0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .nivel-btn:active { transform: scale(0.99); }
+
+        .nivel-badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 16px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .nivel-info strong {
+            display: block;
+            font-size: 15px;
+            color: #2c3e2d;
+        }
+
+        .nivel-info span {
+            font-size: 13px;
+            color: #7a9a7a;
+        }
+
+        .nivel-btn[data-nivel="0"] .nivel-badge { background: #9E9E9E; }
+        .nivel-btn[data-nivel="1"] .nivel-badge { background: #FFC107; }
+        .nivel-btn[data-nivel="2"] .nivel-badge { background: #FF9800; }
+        .nivel-btn[data-nivel="3"] .nivel-badge { background: #f44336; }
+        .nivel-btn[data-nivel="4"] .nivel-badge { background: #212121; }
+
+        .nivel-btn[data-nivel="0"].selected { border-color: #9E9E9E; background: #f5f5f5; }
+        .nivel-btn[data-nivel="1"].selected { border-color: #FFC107; background: #fff8e1; }
+        .nivel-btn[data-nivel="2"].selected { border-color: #FF9800; background: #fff3e0; }
+        .nivel-btn[data-nivel="3"].selected { border-color: #f44336; background: #ffebee; }
+        .nivel-btn[data-nivel="4"].selected { border-color: #212121; background: #f5f5f5; }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2d6a2d, #4a9e4a);
+            color: white;
+            box-shadow: 0 4px 15px rgba(45,106,45,0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #2d6a2d;
+            border: 2px solid #4a9e4a;
+        }
+
+        .btn-danger {
+            background: #fff0f0;
+            color: #c0392b;
+            border: 2px solid #e74c3c;
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #1565C0, #1976D2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(21,101,192,0.3);
+        }
+
+        .btn-gps {
+            background: linear-gradient(135deg, #00796B, #00897B);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,121,107,0.3);
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-gps:active { transform: scale(0.98); }
+
+        .counter-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .counter-bar .total {
+            font-size: 28px;
+            font-weight: 800;
+            color: #2d6a2d;
+        }
+
+        .counter-bar .label {
+            font-size: 13px;
+            color: #7a9a7a;
+        }
+
+        .resumen-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .stat-card .stat-number {
+            font-size: 36px;
+            font-weight: 800;
+        }
+
+        .stat-card .stat-label {
+            font-size: 13px;
+            color: #7a9a7a;
+            margin-top: 4px;
+        }
+
+        .ejemplar-item {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 5px solid #ccc;
+        }
+
+        .ejemplar-item.nivel-0 { border-left-color: #9E9E9E; }
+        .ejemplar-item.nivel-1 { border-left-color: #FFC107; }
+        .ejemplar-item.nivel-2 { border-left-color: #FF9800; }
+        .ejemplar-item.nivel-3 { border-left-color: #f44336; }
+        .ejemplar-item.nivel-4 { border-left-color: #212121; }
+
+        .ejemplar-id {
+            font-weight: 800;
+            font-size: 16px;
+            color: #2d6a2d;
+            min-width: 80px;
+        }
+
+        .ejemplar-info { flex: 1; }
+
+        .ejemplar-info .estado-tag {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .ejemplar-info .nivel-tag {
+            font-size: 12px;
+            color: #7a9a7a;
+        }
+
+        .ejemplar-delete {
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 8px;
+            color: #e74c3c;
+        }
+
+        .foto-area {
+            border: 2px dashed #4a9e4a;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8fdf8;
+            transition: all 0.2s;
+        }
+
+        .foto-area:hover { background: #e8f5e8; }
+
+        .foto-preview {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .foto-preview img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #4a9e4a;
+        }
+
+        /* ===== GPS DISPLAY MEJORADO ===== */
+        .gps-display {
+            background: #f0f8f0;
+            border: 2px solid #4a9e4a;
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: 14px;
+            color: #2d6a2d;
+            line-height: 1.6;
+            min-height: 52px;
+        }
+
+        .gps-display.gps-error {
+            background: #fff5f5;
+            border-color: #e74c3c;
+            color: #c0392b;
+        }
+
+        .gps-display.gps-ok {
+            background: #f0fff4;
+            border-color: #27ae60;
+            color: #1e8449;
+        }
+
+        .gps-display.gps-loading {
+            background: #fffbf0;
+            border-color: #f39c12;
+            color: #d68910;
+        }
+
+        /* ===== GPS INFO BOX ===== */
+        .gps-info-box {
+            background: #e8f4fd;
+            border: 1px solid #3498db;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #1a5276;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .gps-info-box.visible { display: block; }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2d6a2d;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .toast.show { opacity: 1; }
+
+        #fotoInput { display: none; }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            border-radius: 3px;
+            transition: width 0.5s;
+        }
+
+        .screen-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2d6a2d;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 16px;
+            color: #4a9e4a;
+            cursor: pointer;
+            font-weight: 600;
+            padding: 0;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ===== ALERTA GPS ===== */
+        .alert-gps {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #856404;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .estado-grid { grid-template-columns: repeat(2, 1fr); }
+            .resumen-stats { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <h1>🌲 CONTROL DE PLAGA · TOMICUS</h1>
+    <p>Valoriza Servicios Medioambientales</p>
+    <div class="badge" id="headerBadge">📋 Nueva Inspección</div>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+</div>
+
+<!-- ===================== PANTALLA 1: INICIO ===================== -->
+<div class="screen active" id="screen1">
+    <br>
+    <div class="card">
+        <h2>👤 Datos de la Inspección</h2>
+
+        <div class="form-group">
+            <label>Técnico responsable</label>
+            <input type="text" id="tecnico" placeholder="Nombre del técnico" value="Juan Manuel Rincón Pérez">
+            <p class="form-hint">Introduce tu nombre completo</p>
+        </div>
+
+        <div class="form-group">
+            <label>📍 Zona de trabajo</label>
+            <select id="zona">
+                <option value="">-- Selecciona tu zona --</option>
+                <option value="Latina">Latina</option>
+                <option value="Fuencarral - El Pardo">Fuencarral - El Pardo</option>
+                <option value="Moncloa - Aravaca">Moncloa - Aravaca</option>
+            </select>
+            <p class="form-hint">Selecciona la zona asignada para esta inspección</p>
+        </div>
+
+        <div class="form-group">
+            <label>📅 Fecha de inspección</label>
+            <input type="date" id="fecha">
+        </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="iniciarInspeccion()">
+        ▶ INICIAR INSPECCIÓN
+    </button>
+
+    <button class="btn btn-secondary" onclick="verResumen()">
+        📋 Ver inspecciones guardadas
+    </button>
+</div>
+
+<!-- ===================== PANTALLA 2: REGISTRO EJEMPLAR ===================== -->
+<div class="screen" id="screen2">
+    <br>
+    <button class="back-btn" onclick="goTo(1)">← Volver al inicio</button>
+
+    <div class="counter-bar">
+        <div>
+            <div class="total" id="contadorEjemplares">0</div>
+            <div class="label">Ejemplares registrados</div>
+        </div>
+        <div style="text-align:right">
+            <div style="font-weight:600; color:#2d6a2d" id="zonaDisplay">—</div>
+            <div class="label" id="fechaDisplay">—</div>
+        </div>
+    </div>
+
+    <!-- IDENTIFICACIÓN -->
+    <div class="card">
+        <h2>🆔 Identificación</h2>
+
+        <div class="form-group">
+            <label>ID del Ejemplar</label>
+            <input type="text" id="idEjemplar" placeholder="Ej: LAT-001" autocomplete="off">
+            <p class="form-hint">💡 Usa el formato ZONA-NÚMERO (ej: LAT-001)</p>
+        </div>
+
+        <div class="form-group">
+            <label>🌿 Zona Verde / Calle</label>
+            <input type="text" id="zonaVerde"
+                placeholder="Ej: Parque de la Paloma, C/ Caramuel..."
+                autocomplete="off">
+            <p class="form-hint">📝 Escribe el nombre exacto de la zona verde o calle</p>
+        </div>
+
+        <!-- GPS MEJORADO -->
+        <div class="form-group">
+            <label>📍 Coordenadas GPS</label>
+
+            <div class="gps-display gps-loading" id="gpsDisplay">
+                📡 Sin coordenadas capturadas — Pulsa el botón para obtener ubicación
+            </div>
+
+            <div class="gps-info-box" id="gpsInfoBox"></div>
+
+            <button class="btn-gps" onclick="capturarGPS()" id="btnGPS">
+                🎯 Capturar ubicación GPS
+            </button>
+
+            <div class="alert-gps" id="gpsAlerta" style="display:none">
+                ⚠️ <strong>Si el GPS no funciona:</strong> Asegúrate de que Chrome tiene permiso de ubicación.
+                Ve a <strong>Ajustes de Chrome → Configuración del sitio → Ubicación → Permitir</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- ESTADO DEL EJEMPLAR -->
+    <div class="card">
+        <h2>🌳 Estado del Ejemplar</h2>
+        <p style="font-size:14px; color:#7a9a7a; margin-bottom:12px">Selecciona el estado visual del árbol</p>
+
+        <div class="estado-grid">
+            <button class="estado-btn" data-value="sano" onclick="seleccionarEstado(this)">
+                <span class="icon">🟢</span>
+                <span>Sano</span>
+            </button>
+            <button class="estado-btn" data-value="debilitado" onclick="seleccionarEstado(this)">
+                <span class="icon">🟡</span>
+                <span>Debilitado</span>
+            </button>
+            <button class="estado-btn" data-value="afectado" onclick="seleccionarEstado(this)">
+                <span class="icon">🟠</span>
+                <span>Afectado</span>
+            </button>
+            <button class="estado-btn" data-value="muerto" onclick="seleccionarEstado(this)">
+                <span class="icon">🔴</span>
+                <span>Muerto en pie</span>
+            </button>
+            <button class="estado-btn" data-value="derribado" onclick="seleccionarEstado(this)">
+                <span class="icon">⚫</span>
+                <span>Derribado</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- NIVEL DE AFECCIÓN -->
+    <div class="card">
+        <h2>🐛 Nivel de Afección de la Plaga</h2>
+        <p style="font-size:14px; color:#7a9a7a; margin-bottom:12px">Selecciona el nivel observado en campo</p>
+
+        <div class="nivel-list">
+            <button class="nivel-btn" data-nivel="0" onclick="seleccionarNivel(this)">
+                <div class="nivel-badge">N0</div>
+                <div class="nivel-info">
+                    <strong>Sin afección</strong>
+                    <span>Copa verde, sin galerías visibles</span>
+                </div>
+            </button>
+            <button class="nivel-btn" data-nivel="1" onclick="seleccionarNivel(this)">
+                <div class="nivel-badge">N1</div>
+                <div class="nivel-info">
+                    <strong>Afección LEVE &lt; 25% copa</strong>
+                    <span>Amarillamiento incipiente, alguna galería</span>
+                </div>
+            </button>
+            <button class="nivel-btn" data-nivel="2" onclick="seleccionarNivel(this)">
+                <div class="nivel-badge">N2</div>
+                <div class="nivel-info">
+                    <strong>Afección MODERADA 25%-50% copa</strong>
+                    <span>Serrín visible, galerías múltiples</span>
+                </div>
+            </button>
+            <button class="nivel-btn" data-nivel="3" onclick="seleccionarNivel(this)">
+                <div class="nivel-badge">N3</div>
+                <div class="nivel-info">
+                    <strong>Afección GRAVE 50%-75% copa</strong>
+                    <span>Copa mayoritariamente seca</span>
+                </div>
+            </button>
+            <button class="nivel-btn" data-nivel="4" onclick="seleccionarNivel(this)">
+                <div class="nivel-badge">N4</div>
+                <div class="nivel-info">
+                    <strong>Afección CRÍTICA &gt; 75% copa</strong>
+                    <span>⚠️ Árbol en riesgo — Intervención urgente</span>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- FOTOGRAFÍA -->
+    <div class="card">
+        <h2>📷 Fotografía del Ejemplar</h2>
+        <p style="font-size:14px; color:#7a9a7a; margin-bottom:12px">Opcional — Añade hasta 3 fotos</p>
+        <div class="foto-area" onclick="document.getElementById('fotoInput').click()">
+            📷 Toca para hacer una foto o seleccionar de galería
+        </div>
+        <input type="file" id="fotoInput" accept="image/*" capture="environment"
+               multiple onchange="previsualizarFotos(event)">
+        <div class="foto-preview" id="fotoPreview"></div>
+    </div>
+
+    <!-- OBSERVACIONES -->
+    <div class="card">
+        <h2>📝 Observaciones</h2>
+        <div class="form-group">
+            <textarea id="observaciones"
+                placeholder="Escribe aquí cualquier observación relevante: presencia de serrín, galerías, síntomas adicionales, accesibilidad del árbol...">
+            </textarea>
+        </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="guardarEjemplar(false)">
+        ✅ GUARDAR EJEMPLAR
+    </button>
+    <button class="btn btn-secondary" onclick="nuevoEjemplar()">
+        ➕ GUARDAR Y AÑADIR SIGUIENTE
+    </button>
+    <button class="btn btn-danger" onclick="limpiarFormulario()">
+        🗑️ LIMPIAR FORMULARIO
+    </button>
+</div>
+
+<!-- ===================== PANTALLA 3: RESUMEN ===================== -->
+<div class="screen" id="screen3">
+    <br>
+    <button class="back-btn" onclick="goTo(2)">← Volver al registro</button>
+
+    <div class="screen-title">📊 Resumen de Inspección</div>
+
+    <div class="card" style="border-left-color: #1976D2;">
+        <h2>📋 Datos de la sesión</h2>
+        <p id="resumenTecnico"></p>
+        <p id="resumenZona"></p>
+        <p id="resumenFecha"></p>
+    </div>
+
+    <div class="resumen-stats" id="resumenStats"></div>
+
+    <div class="card">
+        <h2>🌲 Ejemplares registrados</h2>
+        <div id="listaEjemplares"></div>
+    </div>
+
+    <button class="btn btn-export" onclick="exportarCSV()">
+        📊 EXPORTAR A EXCEL / CSV
+    </button>
+    <button class="btn btn-primary" onclick="exportarPDF()">
+        📄 EXPORTAR INFORME PDF
+    </button>
+    <button class="btn btn-secondary" onclick="goTo(2)">
+        ➕ SEGUIR REGISTRANDO
+    </button>
+    <button class="btn btn-danger" onclick="nuevaInspeccion()">
+        🔄 NUEVA INSPECCIÓN
+    </button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+
+    // ===== VARIABLES GLOBALES =====
+    let estadoSeleccionado = null;
+    let nivelSeleccionado = null;
+    let fotosBase64 = [];
+    let intentosGPS = 0;
+    let inspeccionActual = {
+        tecnico: '',
+        zona: '',
+        fecha: '',
+        ejemplares: []
+    };
+
+    // ===== INICIALIZACIÓN =====
+    window.onload = function () {
+        const hoy = new Date().toISOString().split('T')[0];
+        document.getElementById('fecha').value = hoy;
+
+        const guardado = localStorage.getItem('inspeccionActual');
+        if (guardado) {
+            try {
+                inspeccionActual = JSON.parse(guardado);
+            } catch (e) {
+                inspeccionActual = { tecnico: '', zona: '', fecha: '', ejemplares: [] };
+            }
+        }
+
+        // Comprobar soporte GPS al cargar
+        comprobarSoporteGPS();
+    };
+
+    // ===== COMPROBAR SOPORTE GPS =====
+    function comprobarSoporteGPS() {
+        if (!navigator.geolocation) {
+            document.getElementById('gpsDisplay').className = 'gps-display gps-error';
+            document.getElementById('gpsDisplay').innerHTML =
+                '❌ Este dispositivo o navegador no soporta GPS';
+            document.getElementById('btnGPS').disabled = true;
+            document.getElementById('btnGPS').style.opacity = '0.5';
+        }
+    }
+
+    // ===== NAVEGACIÓN =====
+    function goTo(pantalla) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen' + pantalla).classList.add('active');
+        window.scrollTo(0, 0);
+
+        const progress = { 1: 10, 2: 50, 3: 100 };
+        document.getElementById('progressFill').style.width = progress[pantalla] + '%';
+
+        if (pantalla === 3) actualizarResumen();
+    }
+
+    // ===== INICIAR INSPECCIÓN =====
+    function iniciarInspeccion() {
+        const tecnico = document.getElementById('tecnico').value.trim();
+        const zona = document.getElementById('zona').value;
+        const fecha = document.getElementById('fecha').value;
+
+        if (!tecnico || !zona || !fecha) {
+            mostrarToast('⚠️ Completa todos los campos antes de continuar');
+            return;
+        }
+
+        inspeccionActual.tecnico = tecnico;
+        inspeccionActual.zona = zona;
+        inspeccionActual.fecha = fecha;
+        if (!inspeccionActual.ejemplares) inspeccionActual.ejemplares = [];
+
+        document.getElementById('zonaDisplay').textContent = zona;
+        document.getElementById('fechaDisplay').textContent = formatearFecha(fecha);
+        document.getElementById('headerBadge').textContent = '📍 ' + zona;
+
+        actualizarContador();
+        guardarLocal();
+        goTo(2);
+        mostrarToast('✅ Inspección iniciada correctamente');
+    }
+
+    // ===== GPS MEJORADO CON DIAGNÓSTICO COMPLETO =====
+    function capturarGPS() {
+        if (!navigator.geolocation) {
+            setGPSError('❌ GPS no soportado en este navegador',
+                'Prueba a abrir el archivo con Chrome o Safari actualizados');
+            return;
+        }
+
+        // Estado: cargando
+        const display = document.getElementById('gpsDisplay');
+        const infoBox = document.getElementById('gpsInfoBox');
+        const btnGPS = document.getElementById('btnGPS');
+        const alerta = document.getElementById('gpsAlerta');
+
+        display.className = 'gps-display gps-loading';
+        display.innerHTML = '⏳ Solicitando permiso y capturando ubicación...';
+        infoBox.className = 'gps-info-box';
+        infoBox.style.display = 'none';
+        alerta.style.display = 'none';
+        btnGPS.disabled = true;
+        btnGPS.innerHTML = '⏳ Capturando...';
+
+        // Primer intento: alta precisión
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                // ✅ ÉXITO
+                const lat = pos.coords.latitude.toFixed(6);
+                const lon = pos.coords.longitude.toFixed(6);
+                const precision = Math.round(pos.coords.accuracy);
+
+                display.className = 'gps-display gps-ok';
+                display.innerHTML = `
+                    ✅ <strong>Ubicación capturada</strong><br>
+                    📍 ${lat}° N, ${lon}° W<br>
+                    <span style="font-size:12px">Precisión: ±${precision} metros</span>
+                `;
+
+                window.gpsActual = { lat, lon, precision };
+                intentosGPS = 0;
+
+                btnGPS.disabled = false;
+                btnGPS.innerHTML = '🔄 Actualizar ubicación GPS';
+                mostrarToast('📍 Ubicación capturada correctamente');
+            },
+
+            function (err) {
+                // ❌ ERROR — intentamos con baja precisión si falló alta precisión
+                if (intentosGPS === 0 && err.code !== 1) {
+                    intentosGPS = 1;
+                    intentarGPSBajaPrecision();
+                    return;
+                }
+
+                // Diagnóstico detallado del error
+                let titulo = '';
+                let detalle = '';
+                let pasos = '';
+
+                switch (err.code) {
+                    case 1: // PERMISSION_DENIED
+                        titulo = '🔒 Permiso de ubicación denegado';
+                        detalle = 'Chrome no tiene permiso para acceder al GPS.';
+                        pasos = `
+                            <strong>Solución paso a paso:</strong><br>
+                            1. Toca el icono 🔒 o ℹ️ en la barra de Chrome<br>
+                            2. Selecciona <strong>"Permisos del sitio"</strong><br>
+                            3. Toca <strong>"Ubicación"</strong><br>
+                            4. Selecciona <strong>"Permitir"</strong><br>
+                            5. Recarga la página y vuelve a intentarlo
+                        `;
+                        break;
+                    case 2: // POSITION_UNAVAILABLE
+                        titulo = '📡 Señal GPS no disponible';
+                        detalle = 'No se puede determinar la ubicación en este momento.';
+                        pasos = `
+                            <strong>Posibles soluciones:</strong><br>
+                            1. Sal al exterior o acércate a una ventana<br>
+                            2. Activa el GPS en <strong>Ajustes del dispositivo → Ubicación</strong><br>
+                            3. Activa también WiFi y datos móviles<br>
+                            4. Espera unos segundos e inténtalo de nuevo
+                        `;
+                        break;
+                    case 3: // TIMEOUT
+                        titulo = '⏱️ Tiempo de espera agotado';
+                        detalle = 'El GPS tardó demasiado en responder.';
+                        pasos = `
+                            <strong>Posibles soluciones:</strong><br>
+                            1. Sal al exterior para mejor señal<br>
+                            2. Activa WiFi para ayudar a la localización<br>
+                            3. Vuelve a pulsar el botón GPS
+                        `;
+                        break;
+                    default:
+                        titulo = '❌ Error desconocido';
+                        detalle = 'Código de error: ' + err.code + ' — ' + err.message;
+                        pasos = 'Recarga la página e inténtalo de nuevo.';
+                }
+
+                display.className = 'gps-display gps-error';
+                display.innerHTML = `${titulo}<br><span style="font-size:12px">${detalle}</span>`;
+
+                infoBox.className = 'gps-info-box visible';
+                infoBox.style.display = 'block';
+                infoBox.innerHTML = pasos;
+
+                alerta.style.display = err.code === 1 ? 'block' : 'none';
+
+                btnGPS.disabled = false;
+                btnGPS.innerHTML = '🔄 Reintentar GPS';
+                intentosGPS = 0;
+
+                mostrarToast(titulo);
+            },
+
+            // Opciones: alta precisión, 20 segundos
+            {
+                enableHighAccuracy: true,
+                timeout: 20000,
+                maximumAge: 0
+            }
+        );
+    }
+
+    // ===== INTENTO GPS CON BAJA PRECISIÓN (fallback) =====
+    function intentarGPSBajaPrecision() {
+        const display = document.getElementById('gpsDisplay');
+        display.innerHTML = '⏳ Reintentando con modo alternativo...';
+
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lon = pos.coords.longitude.toFixed(6);
+                const precision = Math.round(pos.coords.accuracy);
+
+                display.className = 'gps-display gps-ok';
+                display.innerHTML = `
+                    ✅ <strong>Ubicación capturada (modo red)</strong><br>
+                    📍 ${lat}° N, ${lon}° W<br>
+                    <span style="font-size:12px">Precisión aproximada: ±${precision} metros</span>
+                `;
+
+                window.gpsActual = { lat, lon, precision };
+                intentosGPS = 0;
+
+                const btnGPS = document.getElementById('btnGPS');
+                btnGPS.disabled = false;
+                btnGPS.innerHTML = '🔄 Actualizar ubicación GPS';
+                mostrarToast('📍 Ubicación capturada (modo red)');
+            },
+
+            function (err) {
+                // Si también falla el modo red, mostramos error completo
+                const display = document.getElementById('gpsDisplay');
+                const infoBox = document.getElementById('gpsInfoBox');
+                const btnGPS = document.getElementById('btnGPS');
+
+                display.className = 'gps-display gps-error';
+                display.innerHTML = '❌ No se pudo obtener la ubicación';
+
+                infoBox.className = 'gps-info-box visible';
+                infoBox.style.display = 'block';
+                infoBox.innerHTML = `
+                    <strong>El GPS no responde en modo normal ni alternativo.</strong><br><br>
+                    Comprueba:<br>
+                    1. GPS activado en <strong>Ajustes → Ubicación</strong><br>
+                    2. Permiso de ubicación dado a Chrome<br>
+                    3. Sal al exterior para mejor señal<br>
+                    4. Activa WiFi o datos móviles
+                `;
+
+                document.getElementById('gpsAlerta').style.display = 'block';
+                btnGPS.disabled = false;
+                btnGPS.innerHTML = '🔄 Reintentar GPS';
+                intentosGPS = 0;
+                mostrarToast('❌ No se pudo obtener la ubicación');
+            },
+
+            // Opciones: baja precisión, 30 segundos, acepta caché
+            {
+                enableHighAccuracy: false,
+                timeout: 30000,
+                maximumAge: 60000
+            }
+        );
+    }
+
+    // ===== SELECCIÓN ESTADO =====
+    function seleccionarEstado(btn) {
+        document.querySelectorAll('.estado-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        estadoSeleccionado = btn.getAttribute('data-value');
+    }
+
+    // ===== SELECCIÓN NIVEL =====
+    function seleccionarNivel(btn) {
+        document.querySelectorAll('.nivel-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        nivelSeleccionado = btn.getAttribute('data-nivel');
+    }
+
+    // ===== FOTOS =====
+    function previsualizarFotos(event) {
+        const files = event.target.files;
+        const preview = document.getElementById('fotoPreview');
+        fotosBase64 = [];
+
+        Array.from(files).slice(0, 3).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                fotosBase64.push(e.target.result);
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                preview.appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // ===== GUARDAR EJEMPLAR =====
+    function guardarEjemplar(continuar = false) {
+        const id = document.getElementById('idEjemplar').value.trim();
+        const zonaVerde = document.getElementById('zonaVerde').value.trim();
+        const observaciones = document.getElementById('observaciones').value.trim();
+
+        if (!id) { mostrarToast('⚠️ El ID del ejemplar es obligatorio'); return false; }
+        if (!estadoSeleccionado) { mostrarToast('⚠️ Selecciona el estado del ejemplar'); return false; }
+        if (nivelSeleccionado === null) { mostrarToast('⚠️ Selecciona el nivel de afección'); return false; }
+
+        const duplicado = inspeccionActual.ejemplares.find(e => e.id === id);
+        if (duplicado) { mostrarToast('⚠️ Ya existe un ejemplar con ese ID'); return false; }
+
+        const ejemplar = {
+            id: id,
+            zonaVerde: zonaVerde || '—',
+            estado: estadoSeleccionado,
+            nivel: parseInt(nivelSeleccionado),
+            observaciones: observaciones,
+            gps: window.gpsActual || null,
+            fotos: fotosBase64.length,
+            timestamp: new Date().toLocaleTimeString('es-ES')
+        };
+
+        inspeccionActual.ejemplares.push(ejemplar);
+        guardarLocal();
+        actualizarContador();
+        mostrarToast('✅ Ejemplar ' + id + ' guardado correctamente');
+
+        if (continuar) limpiarFormulario();
+        return true;
+    }
+
+    // ===== NUEVO EJEMPLAR =====
+    function nuevoEjemplar() {
+        if (guardarEjemplar(true)) {
+            const ultimo = inspeccionActual.ejemplares[inspeccionActual.ejemplares.length - 1];
+            if (ultimo) {
+                const partes = ultimo.id.split('-');
+                if (partes.length === 2 && !isNaN(partes[1])) {
+                    const siguiente = String(parseInt(partes[1]) + 1).padStart(3, '0');
+                    document.getElementById('idEjemplar').value = partes[0] + '-' + siguiente;
+                }
+                if (ultimo.zonaVerde && ultimo.zonaVerde !== '—') {
+                    document.getElementById('zonaVerde').value = ultimo.zonaVerde;
+                }
+            }
+        }
+    }
+
+    // ===== LIMPIAR FORMULARIO =====
+    function limpiarFormulario() {
+        document.getElementById('idEjemplar').value = '';
+        document.getElementById('zonaVerde').value = '';
+        document.getElementById('observaciones').value = '';
+        document.getElementById('fotoPreview').innerHTML = '';
+        document.getElementById('fotoInput').value = '';
+        document.getElementById('gpsDisplay').className = 'gps-display gps-loading';
+        document.getElementById('gpsDisplay').innerHTML = '📡 Sin coordenadas — Pulsa el botón para obtener ubicación';
+        document.getElementById('gpsInfoBox').style.display = 'none';
+        document.getElementById('gpsAlerta').style.display = 'none';
+        document.getElementById('btnGPS').disabled = false;
+        document.getElementById('btnGPS').innerHTML = '🎯 Capturar ubicación GPS';
+        document.querySelectorAll('.estado-btn').forEach(b => b.classList.remove('selected'));
+        document.querySelectorAll('.nivel-btn').forEach(b => b.classList.remove('selected'));
+        estadoSeleccionado = null;
+        nivelSeleccionado = null;
+        fotosBase64 = [];
+        window.gpsActual = null;
+        intentosGPS = 0;
+        window.scrollTo(0, 0);
+    }
+
+    // ===== CONTADOR =====
+    function actualizarContador() {
+        document.getElementById('contadorEjemplares').textContent =
+            inspeccionActual.ejemplares ? inspeccionActual.ejemplares.length : 0;
+    }
+
+    // ===== VER RESUMEN =====
+    function verResumen() {
+        actualizarResumen();
+        goTo(3);
+    }
+
+    // ===== ACTUALIZAR RESUMEN =====
+    function actualizarResumen() {
+        const ejs = inspeccionActual.ejemplares || [];
+
+        document.getElementById('resumenTecnico').innerHTML =
+            '<strong>👤 Técnico:</strong> ' + (inspeccionActual.tecnico || '—');
+        document.getElementById('resumenZona').innerHTML =
+            '<strong>📍 Zona:</strong> ' + (inspeccionActual.zona || '—');
+        document.getElementById('resumenFecha').innerHTML =
+            '<strong>📅 Fecha:</strong> ' + formatearFecha(inspeccionActual.fecha);
+
+        const stats = {
+            total: ejs.length,
+            sanos: ejs.filter(e => e.nivel === 0).length,
+            moderados: ejs.filter(e => e.nivel === 2).length,
+            criticos: ejs.filter(e => e.nivel >= 3).length
+        };
+
+        document.getElementById('resumenStats').innerHTML = `
+            <div class="stat-card">
+                <div class="stat-number" style="color:#2d6a2d">${stats.total}</div>
+                <div class="stat-label">🌲 Total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" style="color:#4CAF50">${stats.sanos}</div>
+                <div class="stat-label">🟢 Sin afección</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" style="color:#FF9800">${stats.moderados}</div>
+                <div class="stat-label">🟠 Moderados</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" style="color:#212121">${stats.criticos}</div>
+                <div class="stat-label">⚫ Críticos</div>
+            </div>
+        `;
+
+        const lista = document.getElementById('listaEjemplares');
+        if (ejs.length === 0) {
+            lista.innerHTML = '<p style="color:#7a9a7a; text-align:center; padding:20px">No hay ejemplares registrados aún</p>';
+            return;
+        }
+
+        const estadoLabels = {
+            sano: '🟢 Sano', debilitado: '🟡 Debilitado',
+            afectado: '🟠 Afectado', muerto: '🔴 Muerto en pie', derribado: '⚫ Derribado'
+        };
+
+        lista.innerHTML = ejs.map((e, i) => `
+            <div class="ejemplar-item nivel-${e.nivel}">
+                <div class="ejemplar-id">${e.id}</div>
+                <div class="ejemplar-info">
+                    <div class="estado-tag">${estadoLabels[e.estado] || e.estado}</div>
+                    <div class="nivel-tag">Nivel ${e.nivel} · ${e.timestamp || ''}</div>
+                    ${e.zonaVerde && e.zonaVerde !== '—'
+                        ? `<div style="font-size:12px;color:#2d6a2d;margin-top:3px">🌿 ${e.zonaVerde}</div>`
+                        : ''}
+                    ${e.observaciones
+                        ? `<div style="font-size:12px;color:#555;margin-top:4px">📝 ${e.observaciones.substring(0,60)}${e.observaciones.length>60?'...':''}</div>`
+                        : ''}
+                    ${e.gps
+                        ? `<div style="font-size:11px;color:#27ae60;margin-top:2px">📍 ${e.gps.lat}, ${e.gps.lon} (±${e.gps.precision}m)</div>`
+                        : '<div style="font-size:11px;color:#aaa;margin-top:2px">📍 Sin coordenadas GPS</div>'}
+                </div>
+                <button class="ejemplar-delete" onclick="eliminarEjemplar(${i})">🗑️</button>
+            </div>
+        `).join('');
+    }
+
+    // ===== ELIMINAR EJEMPLAR =====
+    function eliminarEjemplar(index) {
+        if (confirm('¿Eliminar este ejemplar?')) {
+            inspeccionActual.ejemplares.splice(index, 1);
+            guardarLocal();
+            actualizarContador();
+            actualizarResumen();
+            mostrarToast('🗑️ Ejemplar eliminado');
+        }
+    }
+
+    // ===== EXPORTAR CSV =====
+    function exportarCSV() {
+        const ejs = inspeccionActual.ejemplares || [];
+        if (ejs.length === 0) { mostrarToast('⚠️ No hay datos para exportar'); return; }
+
+        const cabecera = [
+            'ID', 'Zona Verde / Calle', 'Estado',
+            'Nivel Afección', 'Descripción Nivel',
+            'GPS Latitud', 'GPS Longitud', 'Precisión GPS (m)',
+            'Observaciones', 'Hora Registro',
+            'Técnico', 'Zona', 'Fecha'
+        ];
+
+        const nivelDesc = [
+            'Sin afección', 'Leve (<25%)',
+            'Moderada (25-50%)', 'Grave (50-75%)', 'Crítica (>75%)'
+        ];
+
+        const filas = ejs.map(e => [
+            e.id,
+            '"' + (e.zonaVerde || '—').replace(/"/g, '""') + '"',
+            e.estado,
+            'N' + e.nivel,
+            nivelDesc[e.nivel] || '',
+            e.gps ? e.gps.lat : '',
+            e.gps ? e.gps.lon : '',
+            e.gps ? e.gps.precision : '',
+            '"' + (e.observaciones || '').replace(/"/g, '""') + '"',
+            e.timestamp || '',
+            inspeccionActual.tecnico,
+            inspeccionActual.zona,
+            inspeccionActual.fecha
+        ]);
+
+        const csv = [cabecera, ...filas].map(r => r.join(';')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tomicus_${inspeccionActual.zona}_${inspeccionActual.fecha}.csv`;
+        a.click();
+        mostrarToast('📊 CSV exportado correctamente');
+    }
+
+    // ===== EXPORTAR PDF =====
+    function exportarPDF() {
+        const ejs = inspeccionActual.ejemplares || [];
+        const nivelDesc = ['Sin afección','Leve (<25%)','Moderada (25-50%)','Grave (50-75%)','Crítica (>75%)'];
+        const nivelColor = ['#9E9E9E','#FFC107','#FF9800','#f44336','#212121'];
+
+        const stats = {
+            total: ejs.length,
+            sanos: ejs.filter(e => e.nivel === 0).length,
+            criticos: ejs.filter(e => e.nivel >= 3).length
+        };
+
+        const filas = ejs.map(e => `
+            <tr>
+                <td><strong>${e.id}</strong></td>
+                <td>${e.zonaVerde || '—'}</td>
+                <td>${e.estado}</td>
+                <td style="color:${nivelColor[e.nivel]};font-weight:bold">
+                    N${e.nivel} - ${nivelDesc[e.nivel]}
+                </td>
+                <td>${e.gps ? `${e.gps.lat}, ${e.gps.lon} (±${e.gps.precision}m)` : '—'}</td>
+                <td>${e.observaciones || '—'}</td>
+                <td>${e.timestamp || '—'}</td>
+            </tr>
+        `).join('');
+
+        const html = `
+            <!DOCTYPE html><html><head><meta charset="UTF-8">
+            <title>Informe Tomicus - ${inspeccionActual.zona}</title>
+            <style>
+                body{font-family:Arial,sans-serif;padding:30px;color:#222}
+                h1{color:#2d6a2d;border-bottom:3px solid #4a9e4a;padding-bottom:10px}
+                .meta{background:#f0f8f0;padding:15px;border-radius:8px;margin:20px 0}
+                .stats{display:flex;gap:20px;margin:20px 0;flex-wrap:wrap}
+                .stat{background:#e8f5e8;padding:15px 25px;border-radius:8px;text-align:center}
+                .stat .n{font-size:32px;font-weight:bold;color:#2d6a2d}
+                table{width:100%;border-collapse:collapse;margin-top:20px;font-size:12px}
+                th{background:#2d6a2d;color:white;padding:10px;text-align:left}
+                td{padding:8px 10px;border-bottom:1px solid #ddd}
+                tr:nth-child(even){background:#f9f9f9}
+                .footer{margin-top:30px;font-size:12px;color:#999;text-align:center}
+            </style></head><body>
+            <h1>🌲 Informe de Control de Plaga — Tomicus en Pinos</h1>
+            <div class="meta">
+                <strong>Técnico:</strong> ${inspeccionActual.tecnico} &nbsp;|&nbsp;
+                <strong>Zona:</strong> ${inspeccionActual.zona} &nbsp;|&nbsp;
+                <strong>Fecha:</strong> ${formatearFecha(inspeccionActual.fecha)}
+            </div>
+            <div class="stats">
+                <div class="stat"><div class="n">${stats.total}</div>Total ejemplares</div>
+                <div class="stat"><div class="n">${stats.sanos}</div>Sin afección</div>
+                <div class="stat"><div class="n">${stats.criticos}</div>Graves/Críticos</div>
+            </div>
+            <table>
+                <thead><tr>
+                    <th>ID</th><th>Zona Verde/Calle</th><th>Estado</th>
+                    <th>Nivel Afección</th><th>GPS</th>
+                    <th>Observaciones</th><th>Hora</th>
+                </tr></thead>
+                <tbody>${filas}</tbody>
+            </table>
+            <div class="footer">
+                Generado por Sistema de Control de Plagas ·
+                Valoriza Servicios Medioambientales ·
+                ${new Date().toLocaleString('es-ES')}
+            </div>
+            </body></html>
+        `;
+
+        const ventana = window.open('', '_blank');
+        ventana.document.write(html);
+        ventana.document.close();
+        ventana.print();
+        mostrarToast('📄 Informe PDF generado');
+    }
+
+    // ===== NUEVA INSPECCIÓN =====
+    function nuevaInspeccion() {
+        if (confirm('¿Iniciar una nueva inspección? Se perderán los datos actuales no exportados.')) {
+            inspeccionActual = { tecnico: '', zona: '', fecha: '', ejemplares: [] };
+            localStorage.removeItem('inspeccionActual');
+            limpiarFormulario();
+            goTo(1);
+            mostrarToast('🔄 Nueva inspección iniciada');
+        }
+    }
+
+    // ===== GUARDAR LOCAL =====
+    function guardarLocal() {
+        try {
+            localStorage.setItem('inspeccionActual', JSON.stringify(inspeccionActual));
+        } catch (e) {
+            mostrarToast('⚠️ No se pudo guardar localmente. Exporta el CSV pronto.');
+        }
+    }
+
+    // ===== TOAST =====
+    function mostrarToast(mensaje) {
+        const toast = document.getElementById('toast');
+        toast.textContent = mensaje;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+
+    // ===== FORMATEAR FECHA =====
+    function formatearFecha(fecha) {
+        if (!fecha) return '—';
+        const [y, m, d] = fecha.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+</script>
+</body>
+</html>
